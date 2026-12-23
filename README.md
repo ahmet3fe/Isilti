@@ -1,7 +1,7 @@
 # Işıltı
 
-Monster Tulpar T6 V3.1 dizüstü bilgisayarın klavye ışığını renk ve animasyonlarla yöneten Windows programı.
-Rust ile yazıldı. Kodun her yerinde, Rust bilmeyen birinin de anlayabileceği Türkçe açıklamalar var.
+Monster Tulpar serisi dizüstü bilgisayarların klavye ışığını renk ve animasyonlarla yöneten Windows programı.
+Sadece Monster Tulpar serisi için yazıldı; Monster Tulpar T6 V3.1 üzerinde denendi. Rust ile yazıldı. Kodun her yerinde, Rust bilmeyen birinin de anlayabileceği Türkçe açıklamalar var.
 
 ## Neler yapıyor
 
@@ -19,6 +19,7 @@ Ayarlar aynı klasördeki `ayarlar.txt` dosyasında saklanır.
 
 Gerekenler:
 
+- Monster Tulpar serisi bir bilgisayar.
 - Bilgisayarda Control Center kurulu olmalı. Işıltı onun sürücüsünü kullanır.
 - Klavye tek parça RGB olmalı (bütün klavye tek renk yanar). Başka tipte klavyede program ışığa dokunmaz,
   pencerede sebebini yazar.
@@ -49,5 +50,9 @@ Program `klavye_isigi/target/release/isilti.exe` olarak çıkar. Testler için: 
 | `dersler` | Rust öğrenme dersleri |
 | `docs` | Plan |
 | `ornekler` | Pencerenin ilk tasarım örneği |
+
+## Lisans
+
+MIT. Ayrıntısı [LICENSE](LICENSE) dosyasında.
 
 Bu program Monster ya da Control Center'ın yapımcısıyla ilgili değildir; kişisel bir projedir.
