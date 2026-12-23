@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klavye Işığı - Arayüz örneği B</title>
+<style>
+  :root {
+    --zemin: #101113; --yuzey: #191b1e; --cizgi: #2b2e33;
+    --yazi: #e9eaec; --soluk: #9a9fa8;
+    --c: #000;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 28px 20px;
+    background: var(--zemin); color: var(--yazi);
+    font: 15px/1.45 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  }
+  main { max-width: 940px; margin: 0 auto; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0; }
+  button, input, label { font: inherit; }
+  button { color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+  /* Klavye tek parça: bütün tuşların rengi --c değişkeninden gelir */
+  #klavye {
+    background: #0a0b0c; border: 1px solid var(--cizgi); border-radius: 12px;
+    padding: 14px; display: grid; gap: 6px; user-select: none;
+  }
+  .sira { display: flex; gap: 6px; }
+  .tus {
+    min-width: 0; height: 44px; padding: 0; border: 0; border-radius: 5px;
+    background: #1b1d20; color: var(--c);
+    box-shadow: 0 0 9px 1px var(--c);
+    font-size: 12px; font-weight: 600; overflow: hidden; white-space: nowrap;
+  }
+  .sira:first-child .tus { height: 30px; font-size: 11px; }
+  .tus.basili { transform: translateY(2px); }
+
+  #ipucu { color: var(--soluk); min-height: 22px; margin: 12px 0 20px; }
+
+  .efektler { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 24px; }
+  .efektler button {
+    padding: 12px 8px; border-radius: 8px;
+    background: var(--yuzey); border: 1px solid var(--cizgi);
+  }
+  .efektler button:hover { border-color: #565b64; }
+  .efektler button[aria-pressed=true] { background: var(--yazi); border-color: var(--yazi); color: #101113; font-weight: 600; }
+
+  .ayarlar { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 40px; }
+  #renkAlani { grid-row: span 2; }
+  .baslik { display: flex; justify-content: space-between; margin-bottom: 10px; }
+  .baslik output { color: var(--soluk); font-variant-numeric: tabular-nums; }
+  .renkler { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .renk { width: 30px; height: 30px; border-radius: 50%; border: 2px solid transparent; background-clip: padding-box; }
+  .renk[aria-pressed=true] { border-color: #fff; }
+  input[type=color] { width: 46px; height: 34px; padding: 2px; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 6px; cursor: pointer; }
+  input[type=range] { width: 100%; accent-color: var(--yazi); }
+  .pasif { opacity: .4; }
+  .secim { display: flex; gap: 20px; }
+  .secim label, .anahtar { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+  input[type=radio], input[type=checkbox] { accent-color: var(--yazi); width: 17px; height: 17px; }
+
+  @media (max-width: 640px) {
+    .efektler { grid-template-columns: 1fr 1fr; }
+    .ayarlar { grid-template-columns: 1fr; }
+    #klavye, .sira { gap: 3px; } #klavye { padding: 8px; }
+    .tus { height: 30px; font-size: 8px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Klavye Işığı</h1>
+    <label class="anahtar"><input type="checkbox" id="acik" checked> Işık açık</label>
+  </header>
+
+  <div id="klavye" aria-label="Klavye önizlemesi"></div>
+  <p id="ipucu"></p>
+
+  <div class="efektler" id="efektler"></div>
+
+  <div class="ayarlar">
+    <div id="renkAlani">
+      <div class="baslik"><span>Renk</span></div>
+      <div class="renkler" id="renkler"></div>
+    </div>
+    <div>
+      <div class="baslik"><label for="parlaklik">Parlaklık</label><output id="parlaklikDeger"></output></div>
+      <input type="range" id="parlaklik" min="0" max="100" value="80">
+    </div>
+    <div id="hizAlani">
+      <div class="baslik"><label for="hiz">Hız</label><output id="hizDeger"></output></div>
+      <input type="range" id="hiz" min="1" max="10" value="5">
+    </div>
+  </div>
+</main>
+
+<script>
+// ---- Klavye düzeni: [yazı, genişlik] ----
+const SIRALAR = [
+  ['Esc','F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12','Del'],
+  ['"','1','2','3','4','5','6','7','8','9','0','*','-',['Sil',2]],
+  [['Tab',1.5],'Q','W','E','R','T','Y','U','I','O','P','Ğ','Ü',['Enter',1.5]],
+  [['Caps',1.8],'A','S','D','F','G','H','J','K','L','Ş','İ',[',',1],['Enter',1.2]],
+  [['Shift',1.3],'<','Z','X','C','V','B','N','M','Ö','Ç','.',['Shift',2.7]],
+  [['Ctrl',1.3],'Fn','Win',['Alt',1.2],['',6],['AltGr',1.2],'Ctrl','◄','▲','▼','►'],
+];
+// ad: [başlık, açıklama, seçilen rengi kullanır mı]
+const EFEKTLER = {
+  sabit:   ['Sabit',        'Tek renk, hareketsiz.', true],
+  nefes:   ['Nefes',        'Işık yavaşça parlayıp söner.', true],
+  rnefes:  ['Renkli nefes', 'Her nefeste başka bir renk gelir.', false],
+  gokkusagi:['Gökkuşağı',   'Bütün renkler yumuşakça birbirine döner.', false],
+  sirali:  ['Sırayla',      'Renkler tek tek, sırayla değişir.', false],
+  kalp:    ['Kalp atışı',   'Çift vuruş, sonra kısa bir ara.', true],
+  mum:     ['Mum',          'Sıcak, hafifçe titreyen ışık.', false],
+  ates:    ['Ateş',         'Kırmızı ile turuncu arasında canlı alev.', false],
+  gunbatimi:['Gün batımı',  'Turuncudan pembeye, mordan laciverte.', false],
+  kutup:   ['Kutup ışığı',  'Yeşil, turkuaz ve mor yavaşça süzülür.', false],
+  okyanus: ['Okyanus',      'Mavinin tonları, yavaş bir dalgalanma.', false],
+  simsek:  ['Şimşek',       'Loş ışık, arada çift çakan şimşek.', true],
+  polis:   ['Polis',        'Kırmızı ve mavi sırayla yanar.', false],
+  tus:     ['Tuş parlaması','Bir tuşa bas: klavye parlar, sonra söner.', true],
+  tusrenk: ['Tuş renkleri', 'Her tuşa basışta yeni bir renk parlar.', false],
+};
+const RENKLER = [
+  ['Kırmızı','#ff0000'],['Nar','#ff1f3d'],['Mercan','#ff5a3c'],['Turuncu','#ff7a00'],['Kehribar','#ffa800'],['Sarı','#ffe000'],
+  ['Limon','#c8ff00'],['Fıstık','#7dff2a'],['Yeşil','#00ff2a'],['Zümrüt','#00e07a'],['Nane','#4dffc3'],['Turkuaz','#00f0d8'],
+  ['Camgöbeği','#00d0ff'],['Gökyüzü','#4aa8ff'],['Mavi','#0050ff'],['Lacivert','#1a1aff'],['Çivit','#4b22ff'],['Mor','#8a2bff'],
+  ['Eflatun','#c04dff'],['Fuşya','#ff00e0'],['Pembe','#ff4fa8'],['Gül','#ff8fb8'],['Sıcak beyaz','#ffd2a0'],['Beyaz','#ffffff'],
+];
+
+const $ = id => document.getElementById(id);
+const durum = { efekt: 'kutup', renk: '#0050ff', parlaklik: 80, hiz: 5, acik: true };
+let sonBasis = -1e9, basisRengi = [255, 255, 255];   // tuş efektleri için
+let evre = 0, son = performance.now();
+
+// ---- Ekranı kur ----
+for (const sira of SIRALAR) {
+  const satir = document.createElement('div');
+  satir.className = 'sira';
+  const tuslar = sira.map(t => Array.isArray(t) ? t : [t, 1]);
+  for (const [yazi, en] of tuslar) {
+    const b = document.createElement('button');
+    b.className = 'tus';
+    b.style.flex = en + ' 1 0';
+    b.textContent = yazi;
+    b.tabIndex = -1;
+    b.setAttribute('aria-label', yazi || 'Boşluk');
+    b.dataset.tus = yazi || ' ';
+    b.onpointerdown = () => bas(b);
+    satir.append(b);
+  }
+  $('klavye').append(satir);
+}
+for (const [ad, [baslik]] of Object.entries(EFEKTLER)) {
+  const b = document.createElement('button');
+  b.textContent = baslik; b.dataset.efekt = ad;
+  b.onclick = () => { durum.efekt = ad; evre = 0; sonBasis = -1e9; yenile(); };
+  $('efektler').append(b);
+}
+for (const [ad, kod] of RENKLER) {
+  const b = document.createElement('button');
+  b.className = 'renk'; b.style.backgroundColor = kod; b.title = ad;
+  b.setAttribute('aria-label', ad); b.dataset.renk = kod;
+  b.onclick = () => { durum.renk = kod; yenile(); };
+  $('renkler').append(b);
+}
+const ozel = document.createElement('input');
+ozel.type = 'color'; ozel.title = 'Başka renk seç'; ozel.setAttribute('aria-label', 'Başka renk seç');
+ozel.oninput = () => { durum.renk = ozel.value; yenile(); };
+$('renkler').append(ozel);
+
+$('parlaklik').oninput = e => { durum.parlaklik = +e.target.value; yenile(); };
+$('hiz').oninput = e => { durum.hiz = +e.target.value; yenile(); };
+$('acik').onchange = e => { durum.acik = e.target.checked; yenile(); };
+
+function yenile() {
+  document.querySelectorAll('[data-efekt]').forEach(b => b.setAttribute('aria-pressed', b.dataset.efekt === durum.efekt));
+  document.querySelectorAll('[data-renk]').forEach(b => b.setAttribute('aria-pressed', b.dataset.renk === durum.renk));
+  ozel.value = durum.renk;
+  $('ipucu').textContent = EFEKTLER[durum.efekt][1];
+  $('parlaklikDeger').textContent = '%' + durum.parlaklik;
+  $('hizDeger').textContent = durum.hiz;
+  // İşe yaramayan ayarı soluklaştır ve kapat
+  const renkYok = !EFEKTLER[durum.efekt][2];
+  $('renkAlani').classList.toggle('pasif', renkYok);
+  $('renkAlani').querySelectorAll('button,input').forEach(e => e.disabled = renkYok);
+  $('hizAlani').classList.toggle('pasif', durum.efekt === 'sabit');
+  $('hiz').disabled = durum.efekt === 'sabit';
+}
+
+// ---- Tuşa basma ----
+function bas(b) {
+  sonBasis = performance.now();
+  basisRengi = ton(Math.random() * 360);
+  b.classList.add('basili');
+  setTimeout(() => b.classList.remove('basili'), 120);
+}
+const OZEL_TUS = { Escape:'Esc', Backspace:'Sil', CapsLock:'Caps', Control:'Ctrl', Meta:'Win', Delete:'Del', ArrowLeft:'◄', ArrowUp:'▲', ArrowDown:'▼', ArrowRight:'►' };
+addEventListener('keydown', e => {
+  if (e.repeat) return;
+  const ad = OZEL_TUS[e.key] || (e.key.length === 1 ? e.key.toLocaleUpperCase('tr') : e.key);
+  const b = [...document.querySelectorAll('.tus')].find(t => t.dataset.tus === ad);
+  if (b) bas(b);
+});
+
+// ---- Renk hesapları ----
+const coz = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function ton(derece) {   // 0-360 arası renk tonunu kırmızı/yeşil/maviye çevirir
+  const f = n => { const k = (n + derece / 60) % 6; return Math.round(255 * (1 - Math.max(0, Math.min(k, 4 - k, 1)))); };
+  return [f(5), f(3), f(1)];
+}
+// Renk listesinde yumuşakça gezinir: 0 = ilk renk, 1 = ikinci, 1.5 = ikisinin ortası...
+function gecis(liste, yer) {
+  const i = Math.floor(yer), oran = yer - i, yumusak = oran * oran * (3 - 2 * oran);
+  const a = coz(liste[i % liste.length]), b = coz(liste[(i + 1) % liste.length]);
+  return a.map((v, n) => v + (b[n] - v) * yumusak);
+}
+// Düzensiz ama yumuşak titreme: 0 ile 1 arası. Farklı hızda dalgaların toplamı.
+const titreme = t => 0.5 + (Math.sin(t * 1.7) + Math.sin(t * 2.9 + 1) + Math.sin(t * 5.3 + 2)) / 6;
+// Verilen anda yanıp hızla sönen vuruş
+const vurus = (t, an, sonme) => t < an ? 0 : Math.exp(-(t - an) * sonme);
+const nefesGucu = t => 0.06 + 0.94 * (0.5 - 0.5 * Math.cos(t * Math.PI * 2)) ** 1.4;
+
+// Şu anki rengi ve gücü (0-1) verir. t = hız ayarına göre ilerleyen zaman.
+function isik(t, simdi) {
+  const secili = coz(durum.renk);
+  const basisGucu = Math.max(0.08, Math.exp(-(simdi - sonBasis) / 1000 * (0.8 + durum.hiz * 0.4)));
+  switch (durum.efekt) {
+    case 'sabit':     return [secili, 1];
+    case 'nefes':     return [secili, nefesGucu(t / 5)];
+    case 'rnefes':    return [ton(Math.floor(t / 5) * 67 % 360), nefesGucu(t / 5)];
+    case 'gokkusagi': return [ton(t * 30 % 360), 1];
+    case 'sirali':    return [ton(Math.floor(t * 0.7) * 30 % 360), 1];
+    case 'kalp': {
+      const k = t % 2;
+      return [secili, Math.max(0.07, vurus(k, 0, 6), 0.75 * vurus(k, 0.45, 5))];
+    }
+    case 'mum':       return [[255, 120, 25], 0.55 + 0.45 * titreme(t * 2)];
+    case 'ates':      return [gecis(['#ff1400', '#ff7a00'], titreme(t * 2.2)), 0.4 + 0.6 * titreme(t * 3 + 7)];
+    case 'gunbatimi': return [gecis(['#ff7a00', '#ff3c3c', '#ff2f92', '#8a2bff', '#2222cc', '#8a2bff', '#ff2f92'], t * 0.35), 1];
+    case 'kutup':     return [gecis(['#00ff66', '#00f0d8', '#2a7bff', '#9a3cff', '#00d0a0'], t * 0.4), 0.55 + 0.45 * titreme(t * 0.7)];
+    case 'okyanus':   return [gecis(['#0030ff', '#00a0ff', '#00e0e0', '#0068ff'], t * 0.4), 0.6 + 0.4 * titreme(t * 0.6)];
+    case 'simsek': {
+      const k = t % 5;
+      return [secili, Math.max(0.1, vurus(k, 2, 9), vurus(k, 2.6, 4))];
+    }
+    // Göz yormasın diye en hızlı ayarda bile saniyede 3'ten az renk değişir
+    case 'polis':     return [Math.floor(t * 0.9) % 2 ? [0, 40, 255] : [255, 0, 0], 1];
+    case 'tus':       return [secili, basisGucu];
+    case 'tusrenk':   return [basisRengi, basisGucu];
+  }
+}
+function kare(simdi) {
+  evre += Math.min(0.1, (simdi - son) / 1000) * durum.hiz * 0.3;
+  son = simdi;
+  const [rgb, guc] = isik(evre, simdi);
+  const k = durum.acik ? guc * durum.parlaklik / 100 : 0;
+  // Işık sönükken yazılar yine de okunsun diye en az koyu gri
+  $('klavye').style.setProperty('--c', `rgb(${rgb.map(v => Math.round(Math.max(48, v * k)))})`);
+  requestAnimationFrame(kare);
+}
+yenile();
+requestAnimationFrame(kare);
+</script>
+</body>
+</html>

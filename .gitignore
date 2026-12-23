@@ -1,0 +1,6 @@
+# Derleme çıktıları (çok büyük, koddan yeniden oluşur)
+target/
+
+# Hazır program ve kişisel ayarlar (program GitHub'da "Releases" kısmında)
+program/
+ayarlar.txt
